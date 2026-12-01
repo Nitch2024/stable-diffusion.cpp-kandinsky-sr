@@ -3,6 +3,7 @@
 #include "core/image_geometry.h"
 #include "dgl/models/component_sources.h"
 #include "model/upscaler/h3_latent_upscaler.hpp"
+#include "model/upscaler/kandinsky_image_sr.hpp"
 #include "model/upscaler/ltx_latent_upscaler.hpp"
 
 namespace sd::dgl::models {
@@ -32,6 +33,14 @@ namespace sd::dgl::models {
             return runtime_.register_runner_params(runtime_.component, ltx_);
         }
 
+        if (runtime_.version == VERSION_FLUX) {
+            kandinsky_ = std::make_shared<KandinskySR::KandinskyImageSRRunner>(backend, weights, "kandinsky_image_sr", model_weights);
+            if (!kandinsky_->model)
+                return false;
+            kandinsky_->set_scale_overrides(linear_scale, attn_scale);
+            return runtime_.register_runner_params(runtime_.component, kandinsky_);
+        }
+
         h3_ = std::make_shared<H3VUpsampler::H3LatentUpscalerRunner>(backend, weights, "h3_latent_upscaler", model_weights);
         if (!h3_->model || h3_->config.in_channels != 24)
             return false;
@@ -39,7 +48,13 @@ namespace sd::dgl::models {
         return runtime_.register_runner_params(runtime_.component, h3_);
     }
 
+    Tensor<float> LatentUpscaler::upscale_kandinsky(const Tensor<float>& latent, const KandinskySR::Settings& settings) {
+        return kandinsky_->compute(n_threads, latent, settings);
+    }
+
     Tensor<float> LatentUpscaler::upscale(const Tensor<float>& latent, int64_t width, int64_t height) {
+        if (kandinsky_)
+            return kandinsky_->compute(n_threads, latent, KandinskySR::Settings{});
         const auto channels = ltx_ ? ltx_->config.in_channels : h3_->config.in_channels;
         const auto rank     = latent.dim();
         if (latent.empty() || (rank != 4 && rank != 5) ||

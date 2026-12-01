@@ -512,7 +512,7 @@ ArgOptions SDContextParams::get_options() {
          &model_args},
         {"",
          "--upscale-model",
-         "path to esrgan model.",
+         "path to an image upscaler (ESRGAN, MoSR) or the Kandinsky ImageSR 2.0 transformer (requires its FLUX.1 VAE in --vae).",
          0,
          &esrgan_path},
         {"",
@@ -1199,6 +1199,14 @@ ArgOptions SDGenerationParams::get_options() {
          "--hires-upscale-tile-size",
          "highres fix upscaler tile size, reserved for model-backed upscalers (default: 128)",
          &hires_upscale_tile_size},
+        {"",
+         "--kandinsky-scale",
+         "Kandinsky ImageSR upscale factor: 1 (enhance only), 2 or 4 (default: 4)",
+         &kandinsky_scale},
+        {"",
+         "--kandinsky-creativity",
+         "Kandinsky ImageSR creativity level 0..8; higher adds more generated detail (default: 4)",
+         &kandinsky_creativity},
     };
 
     options.float_options = {

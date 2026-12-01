@@ -1,0 +1,29 @@
+# version: 0.0.0
+
+var {
+    model_path = {{model_path}}
+    vae_path = {{vae_path}}
+    repeats = {{repeats}}
+    factor = {{factor}}
+    creativity = {{creativity}}
+}
+
+fn enlarge(image, index, vae, model, factor, creativity) {
+    shape = tensor::shape(image)
+    width = math::floor(shape[1] * factor / 16) * 16
+    height = math::floor(shape[2] * factor / 16) * 16
+    pixels = image::to_f32(image, channels = 3)
+    resized = tensor::interpolate(pixels, [width, height], axes = [0, 1], mode = "bicubic")
+    clamped = tensor::clamp(resized, 0, 1)
+    rng = make_rng("cpu", seed = 0)
+    latent = vae_encode(vae, clamped, rng = rng, posterior = "mode", tiling = tiling())
+    corrected = upscale_latent(model, latent, upscale_factor = factor, creativity = creativity)
+    return vae_decode(vae, corrected, tiling = tiling())
+}
+
+fn main(input_image) {
+    vae = load_vae(vae_path, family = "flux"{{vae_options}})
+    model = load_latent_upscaler(model_path, family = "flux"{{model_options}})
+    image = fold(tensor::to_list(tensor::arange(0, repeats)), input_image, process = enlarge, vae = vae, model = model, factor = factor, creativity = creativity)
+    return {image = image}
+}

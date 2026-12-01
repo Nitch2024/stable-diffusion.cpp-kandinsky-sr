@@ -9,6 +9,7 @@
 #include "dgl/models/latent_upscaler.h"
 #include "dgl/models/vision_encoder.h"
 #include "dgl/ops/media.h"
+#include "model/upscaler/kandinsky_image_sr.hpp"
 #include "model/vae/audio_vae.hpp"
 
 namespace sd::dgl {
@@ -67,7 +68,23 @@ namespace sd::dgl {
         const auto& latent = float_tensor(args, "latent");
         const auto width   = args.count("width") ? get_int(args, "width") : 0;
         const auto height  = args.count("height") ? get_int(args, "height") : 0;
-        auto result        = upscaler->upscale(latent, width, height);
+        sd::Tensor<float> result;
+        if (upscaler->is_kandinsky()) {
+            if (width || height)
+                throw std::runtime_error("Kandinsky ImageSR keeps the latent size; upscale the image before encoding and omit width and height");
+            KandinskySR::Settings settings;
+            if (args.count("timestep")) {
+                settings.timestep = static_cast<float>(get_number(args, "timestep"));
+            } else {
+                settings.timestep = KandinskySR::creativity_timestep(static_cast<int>(get_int(args, "upscale_factor")),
+                                                                     static_cast<int>(get_int(args, "creativity")));
+                if (settings.timestep < 0)
+                    throw std::runtime_error("Kandinsky ImageSR creativity presets exist for upscale_factor 1, 2 and 4");
+            }
+            result = upscaler->upscale_kandinsky(latent, settings);
+        } else {
+            result = upscaler->upscale(latent, width, height);
+        }
         if (result.empty()) {
             throw std::runtime_error("learned latent upscaling failed");
         }

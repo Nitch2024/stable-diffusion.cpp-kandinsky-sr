@@ -463,7 +463,7 @@ namespace sd::dgl {
         registry["pulid::load"]          = component_loader<models::PuLID>(SDBackendModule::DIFFUSION, family, load_pulid);
         registry["animatediff::load"]    = component_loader<models::AnimateDiff>(SDBackendModule::DIFFUSION, family, load_animatediff);
         registry["load_latent_upscaler"] = component_loader<models::LatentUpscaler>(
-            SDBackendModule::DIFFUSION, choice("family", {"auto", "ltxav", "minimax_h3"}, "auto"), load_latent_upscaler);
+            SDBackendModule::DIFFUSION, choice("family", {"auto", "ltxav", "minimax_h3", "flux"}, "auto"), load_latent_upscaler);
         registry["pulid::load_embedding"] = make_operation(
             {required("path", Kind::String)}, {Kind::Tensor}, execute_load_pulid_embedding);
         registry["photomaker::encode_images"] = make_operation(
@@ -663,8 +663,11 @@ namespace sd::dgl {
             {required("adapter", Kind::IPAdapter), required("embedding", Kind::Tensor)}, {Kind::Tensor}, encode_ip_adapter);
         auto width = integer("width", 1, 16384), height = integer("height", 1, 16384);
         width.required = height.required = false;
+        auto timestep     = number("timestep", 0, 1);
+        timestep.required = false;
         registry["upscale_latent"]       = make_operation(
-            {required("upscaler", Kind::LatentUpscaler), required("latent", Kind::Tensor), std::move(width), std::move(height)},
+            {required("upscaler", Kind::LatentUpscaler), required("latent", Kind::Tensor), std::move(width), std::move(height),
+             integer("upscale_factor", 1, 4, 4), integer("creativity", 0, 8, 4), std::move(timestep)},
             {Kind::Tensor}, upscale_latent);
         registry["audio_vae_encode"] = make_operation(
             {required("vae", Kind::AudioVAE), required("samples", Kind::Tensor), integer("sample_rate", 1000, 384000)}, {Kind::Tensor}, audio_vae_encode);

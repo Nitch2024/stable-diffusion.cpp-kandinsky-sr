@@ -827,10 +827,16 @@ int main(int argc, const char* argv[]) {
                                                        gen_params.upscale_tile_size,
                                                        ctx_params.effective_backend.c_str(),
                                                        ctx_params.effective_params_backend.c_str(),
-                                                       ctx_params.linear_type));
+                                                       ctx_params.linear_type,
+                                                       ctx_params.vae_path.c_str(),
+                                                       gen_params.kandinsky_scale,
+                                                       gen_params.kandinsky_creativity));
 
         if (upscaler_ctx == nullptr) {
-            LOG_ERROR("sd_upscaler_create failed");
+            LOG_ERROR("sd_upscaler_create failed: %s", sd_get_last_error());
+            // Upscale mode would otherwise save the untouched input under the output name.
+            if (cli_params.mode == UPSCALE)
+                return 1;
         } else {
             for (int i = 0; i < num_results; i++) {
                 if (results[i].data == nullptr) {

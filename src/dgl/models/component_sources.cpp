@@ -163,18 +163,24 @@ namespace sd::dgl::models {
                 const auto looks_like_h3 = [&](const std::string& p) {
                     return weights.count(p + "conv_in.weight") && weights.count(p + "embed.2.weight");
                 };
-                const bool ltx_prefixed = looks_like_ltx("ltx_latent_upsampler.");
-                const bool h3_prefixed  = looks_like_h3("h3_latent_upscaler.");
-                const bool ltx          = ltx_prefixed || looks_like_ltx("");
-                const bool h3           = h3_prefixed || looks_like_h3("");
-                if (ltx == h3)
-                    throw std::runtime_error("cannot identify the latent upscaler checkpoint as LTX or MiniMax H3");
-                const auto detected_family = ltx ? VERSION_LTXAV : VERSION_MINIMAX_H3;
+                const auto looks_like_kandinsky = [&](const std::string& p) {
+                    return weights.count(p + "time_embed_table") && weights.count(p + "visual_transformer_blocks.0.self_attention.to_query.weight");
+                };
+                const bool ltx_prefixed       = looks_like_ltx("ltx_latent_upsampler.");
+                const bool h3_prefixed        = looks_like_h3("h3_latent_upscaler.");
+                const bool kandinsky_prefixed = looks_like_kandinsky("kandinsky_image_sr.");
+                const bool ltx                = ltx_prefixed || looks_like_ltx("");
+                const bool h3                 = h3_prefixed || looks_like_h3("");
+                const bool kandinsky          = kandinsky_prefixed || looks_like_kandinsky("");
+                if (int(ltx) + int(h3) + int(kandinsky) != 1)
+                    throw std::runtime_error("cannot identify the latent upscaler checkpoint as LTX, MiniMax H3 or Kandinsky ImageSR");
+                // Kandinsky ImageSR works on FLUX.1 VAE latents.
+                const auto detected_family = ltx ? VERSION_LTXAV : (h3 ? VERSION_MINIMAX_H3 : VERSION_FLUX);
                 if (family != VERSION_COUNT && family != detected_family)
                     throw std::runtime_error("latent upscaler weights do not match the requested family");
                 family = detected_family;
-                if (!ltx_prefixed && !h3_prefixed)
-                    prefix = ltx ? "ltx_latent_upsampler." : "h3_latent_upscaler.";
+                if (!ltx_prefixed && !h3_prefixed && !kandinsky_prefixed)
+                    prefix = ltx ? "ltx_latent_upsampler." : (h3 ? "h3_latent_upscaler." : "kandinsky_image_sr.");
                 break;
             }
             case ModelComponent::PuLID:

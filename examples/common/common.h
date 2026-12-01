@@ -260,6 +260,8 @@ struct SDGenerationParams {
 
     int upscale_repeats = 1;
     std::optional<int> upscale_tile_size;
+    std::optional<int> kandinsky_scale;
+    std::optional<int> kandinsky_creativity;
 
     bool circular = false;
     std::optional<bool> circular_x;

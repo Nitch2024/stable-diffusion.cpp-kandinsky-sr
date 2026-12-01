@@ -1,0 +1,30 @@
+# version: 0.0.0
+# docs/models/kandinsky_image_sr.md — Image super-resolution
+
+var {
+    model_path = "../models/kandinsky_image_sr/transformer.safetensors"
+    vae_path = "../models/kandinsky_image_sr/vae.safetensors"
+
+    input_path = "input.png"
+    output_path = "upscaled.png"
+
+    upscale_factor = 4
+    creativity = 4
+}
+
+fn main() {
+    model = load_latent_upscaler(model_path)
+    vae = load_vae(vae_path, family = "flux")
+    image = image::load(input_path)
+    shape = tensor::shape(image)
+    width = math::floor(shape[1] * upscale_factor / 16) * 16
+    height = math::floor(shape[2] * upscale_factor / 16) * 16
+    resized = tensor::interpolate(image::to_f32(image, channels = 3), [width, height], axes = [0, 1], mode = "bicubic")
+    pixels = tensor::clamp(resized, 0, 1)
+    rng = make_rng("cpu", seed = 0)
+    latent = vae_encode(vae, pixels, rng = rng, posterior = "mode", tiling = tiling())
+    corrected = upscale_latent(model, latent, upscale_factor = upscale_factor, creativity = creativity)
+    output = vae_decode(vae, corrected, tiling = tiling())
+    image::save(output_path, output)
+    return output
+}

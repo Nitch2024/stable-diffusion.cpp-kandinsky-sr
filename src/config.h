@@ -211,6 +211,8 @@ namespace sd {
         bool conv_direct = false;
         int tile_size    = 128;
         int repeats      = 1;
+        int kandinsky_scale      = 4;  // Kandinsky ImageSR upscale factor: 1, 2 or 4
+        int kandinsky_creativity = 4;  // Kandinsky ImageSR creativity level 0..8
     };
 
     struct OptConfig {

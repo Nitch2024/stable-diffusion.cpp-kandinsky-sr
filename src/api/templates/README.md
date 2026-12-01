@@ -18,6 +18,7 @@ during configuration.
 | [video_ltx.dgl](video_ltx.dgl) | LTX video/audio generation and keyframes |
 | `video_h3.dgl` | MiniMax-H3 video/audio generation and references |
 | [upscale.dgl](upscale.dgl) | Standalone image upscaling, including repeats |
+| [upscale_kandinsky.dgl](upscale_kandinsky.dgl) | Standalone image upscaling through Kandinsky ImageSR 2.0 |
 
 ## Editing a flow
 
