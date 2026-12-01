@@ -9,18 +9,19 @@ Text conditioning and timestep modulation are baked into the checkpoint, so no t
 
 | Component | Weights and downloads | CLI option | Requirement |
 | --- | --- | --- | --- |
-| Transformer | [transformer/diffusion_pytorch_model.safetensors](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/tree/main/transformer) (BF16, ~7.9 GB) | `--upscale-model` / `load_latent_upscaler` | Required |
+| Transformer (Q8_0) | [Kandinsky-ImageSR-2.0-x1-Q8_0.gguf](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF/tree/main) (~4.2 GB, about 5.8 GB VRAM) | `--upscale-model` / `load_latent_upscaler` | Recommended; the official GGUF loads directly |
+| Transformer (BF16) | [transformer/diffusion_pytorch_model.safetensors](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/tree/main/transformer) (~7.9 GB, about 9.3 GB VRAM) | `--upscale-model` / `load_latent_upscaler` | Alternative to Q8_0 |
 | VAE | [vae/diffusion_pytorch_model.safetensors](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/tree/main/vae) (FLUX.1 VAE) | `--vae` / `load_vae(family = "flux")` | Required |
 
-`python GetModelWeight.py` in the repository root downloads both files into
-`models/kandinsky_image_sr/`.
+`python GetModelWeight.py` in the repository root downloads the Q8_0 transformer and the VAE into
+`models/kandinsky_image_sr/` (`--models transformer` adds the BF16 file).
 
 ## Usage
 
 ### CLI
 
 ```powershell
-.\bin\Release\sd-cli.exe -M upscale --upscale-model ..\models\kandinsky_image_sr\transformer.safetensors --vae ..\models\kandinsky_image_sr\vae.safetensors -i input.png -o output.png --kandinsky-scale 4 --kandinsky-creativity 4
+.\bin\Release\sd-cli.exe -M upscale --upscale-model ..\models\kandinsky_image_sr\transformer-Q8_0.gguf --vae ..\models\kandinsky_image_sr\vae.safetensors -i input.png -o output.png --kandinsky-scale 4 --kandinsky-creativity 4
 ```
 
 | Option | Default | Meaning |
@@ -52,7 +53,7 @@ timestep; `timestep` sets it directly and must be one of the 26 values baked int
 
 ## Notes and limitations
 
-- Only the BF16 baked checkpoint (`baked_visual_modulation`) is supported.
+- The BF16 baked checkpoint (`baked_visual_modulation`) and the official Q8_0 GGUF are supported.
 - Tiles always use 128x128 latent cells, as the checkpoint is baked for that size; smaller images are
   replicate-padded to one tile.
 - The original pipeline blends overlapping tiles in pixel space after decoding each tile; this port blends the

@@ -2,7 +2,7 @@
 # docs/models/kandinsky_image_sr.md — Image super-resolution
 
 var {
-    model_path = "../models/kandinsky_image_sr/transformer.safetensors"
+    model_path = "../models/kandinsky_image_sr/transformer-Q8_0.gguf"
     vae_path = "../models/kandinsky_image_sr/vae.safetensors"
 
     input_path = "input.png"

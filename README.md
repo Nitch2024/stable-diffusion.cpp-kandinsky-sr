@@ -20,7 +20,7 @@ This repository is based on [leejet/stable-diffusion.cpp](https://github.com/lee
 one-step image super-resolution with a 4B diffusion transformer on FLUX.1 VAE latents. It enhances images at native
 resolution (x1) or upscales them x2 or x4.
 
-Download the weights (BF16 transformer ~7.9 GB, FLUX.1 VAE ~168 MB):
+Download the weights (Q8_0 transformer ~4.2 GB and FLUX.1 VAE ~168 MB; add `--models transformer` for BF16):
 
 ```powershell
 python GetModelWeight.py
@@ -29,7 +29,7 @@ python GetModelWeight.py
 Upscale an image from the command line (CPU, CUDA or Vulkan builds):
 
 ```powershell
-sd-cli -M upscale --upscale-model models/kandinsky_image_sr/transformer.safetensors --vae models/kandinsky_image_sr/vae.safetensors -i input.png -o output.png --kandinsky-scale 4
+sd-cli -M upscale --upscale-model models/kandinsky_image_sr/transformer-Q8_0.gguf --vae models/kandinsky_image_sr/vae.safetensors -i input.png -o output.png --kandinsky-scale 4
 ```
 
 | Option | Default | Meaning |
@@ -38,7 +38,8 @@ sd-cli -M upscale --upscale-model models/kandinsky_image_sr/transformer.safetens
 | `--kandinsky-creativity` | 4 | Calibrated level 0..8; higher adds more generated detail |
 | `--upscale-repeats` | 1 | Run the model several times |
 
-The transformer runs on overlapping 1024-pixel tiles; peak VRAM is about 9.3 GB with the BF16 weights. See
+The transformer runs on overlapping 1024-pixel tiles; peak VRAM is about 5.8 GB with the Q8_0 GGUF and 9.3 GB with
+the BF16 weights. See
 [Kandinsky ImageSR 2.0](docs/models/kandinsky_image_sr.md) for DGL usage and details.
 
 ## 🔥Important News

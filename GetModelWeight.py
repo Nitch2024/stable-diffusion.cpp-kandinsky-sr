@@ -2,12 +2,15 @@
 """Download the Kandinsky ImageSR 2.0 weights.
 
 Name          File                                                   Size
+q8            models/kandinsky_image_sr/transformer-Q8_0.gguf        ~4.2 GB  (Q8_0 one-step DiT, default)
 transformer   models/kandinsky_image_sr/transformer.safetensors      ~7.9 GB  (BF16 one-step DiT)
-vae           models/kandinsky_image_sr/vae.safetensors              ~168 MB  (FLUX.1 VAE)
+vae           models/kandinsky_image_sr/vae.safetensors              ~168 MB  (FLUX.1 VAE, required)
+
+The Q8_0 transformer needs about 5.8 GB of VRAM instead of 9.3 GB and gives visually identical results.
 
 Usage:
-  python GetModelWeight.py                    # both files
-  python GetModelWeight.py --models vae
+  python GetModelWeight.py                    # q8 + vae
+  python GetModelWeight.py --models transformer vae
   python GetModelWeight.py --dir D:/models
 
 Uses huggingface_hub when it is installed (faster for large files), otherwise only the Python
@@ -22,11 +25,15 @@ import sys
 import time
 import urllib.request
 
-REPOSITORY = "kandinskylab/Kandinsky-ImageSR-2.0"
+BF16 = "kandinskylab/Kandinsky-ImageSR-2.0"
+GGUF = "kandinskylab/Kandinsky-ImageSR-2.0-GGUF"
+# name -> (repository, file in the repository, local file)
 MODELS = {
-    "transformer": ("transformer/diffusion_pytorch_model.safetensors", "kandinsky_image_sr/transformer.safetensors"),
-    "vae": ("vae/diffusion_pytorch_model.safetensors", "kandinsky_image_sr/vae.safetensors"),
+    "q8": (GGUF, "Kandinsky-ImageSR-2.0-x1-Q8_0.gguf", "kandinsky_image_sr/transformer-Q8_0.gguf"),
+    "transformer": (BF16, "transformer/diffusion_pytorch_model.safetensors", "kandinsky_image_sr/transformer.safetensors"),
+    "vae": (BF16, "vae/diffusion_pytorch_model.safetensors", "kandinsky_image_sr/vae.safetensors"),
 }
+DEFAULT = ["q8", "vae"]
 CHUNK = 1 << 20
 USER_AGENT = "GetModelWeight/1.0"
 
@@ -71,16 +78,16 @@ def download_urllib(url, path, total):
     os.replace(part, path)
 
 
-def download_hub(remote, path):
+def download_hub(repository, remote, path):
     from huggingface_hub import hf_hub_download
 
-    cached = hf_hub_download(REPOSITORY, remote)
+    cached = hf_hub_download(repository, remote)
     shutil.copyfile(cached, path + ".part")
     os.replace(path + ".part", path)
 
 
-def download(remote, path):
-    url = f"https://huggingface.co/{REPOSITORY}/resolve/main/{remote}"
+def download(repository, remote, path):
+    url = f"https://huggingface.co/{repository}/resolve/main/{remote}"
     total = remote_size(url)
     if os.path.isfile(path) and (total is None or os.path.getsize(path) == total):
         print(f"  already present: {path}")
@@ -89,7 +96,7 @@ def download(remote, path):
         import huggingface_hub  # noqa: F401
 
         print("  downloading with huggingface_hub ...")
-        download_hub(remote, path)
+        download_hub(repository, remote, path)
     except ImportError:
         download_urllib(url, path, total)
     print(f"  saved: {path}")
@@ -97,20 +104,20 @@ def download(remote, path):
 
 def main():
     parser = argparse.ArgumentParser(description="Download the Kandinsky ImageSR 2.0 weights.")
-    parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS),
-                        help="files to download (default: transformer vae)")
+    parser.add_argument("--models", nargs="+", default=DEFAULT, choices=list(MODELS),
+                        help="files to download (default: q8 vae)")
     parser.add_argument("--dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"),
                         help="models directory (default: ./models next to this script)")
     args = parser.parse_args()
 
     failed = []
     for name in dict.fromkeys(args.models):
-        remote, local = MODELS[name]
+        repository, remote, local = MODELS[name]
         path = os.path.join(args.dir, local)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         print(f"[{name}] {remote}")
         try:
-            download(remote, path)
+            download(repository, remote, path)
         except Exception as error:  # report every file, then exit non-zero
             print(f"\n  failed: {error}")
             failed.append(name)
